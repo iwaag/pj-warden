@@ -12,14 +12,17 @@ intent: |
 documentation:
   policy: manual
 execution:
+  copy: none
   agent: coordination-agent
   profile: sonnet
   lane: coordination
   guides: [agent/warden.md, agent/coordinate.md]
+record:
+  repository: none
 intake:
   zulip: ""
 repositories:
-  root: {path: ., access: editable}
+  root: {path: ., access: readonly}
 nodes:
   coordinate:
     type: do

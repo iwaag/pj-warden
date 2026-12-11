@@ -8,3 +8,5 @@ intent: "System operations of the agdev area: recovery runs that Observer reques
 goals:
   - An interrupted run is investigated and continued, repaired or handed to a person, with the decision recorded
   - Queued work is started, placed, deferred or noted by an agent's recorded judgment, concurrently on a node when that looks useful, and revised from what is observed
+record:
+  repository: documents

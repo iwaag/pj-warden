@@ -29,11 +29,14 @@ project from `project.yaml` (`id: warden`), obtains a workspace and wires the tw
 ## What is here
 
 - `project.yaml` — the project definition (`id: warden`).
-- `devdocs/workflows/recover.yaml`, `coordinate.yaml` — the two role workflows; `freework.yaml` — free-form work in the project.
+- `devdocs/workflows/recover.yaml`, `coordinate.yaml` — the two role workflows. Each says what it serves (`serves`), runs without a working copy (`execution.copy: none`) and commits nothing (`record.repository: none`).
 - `agent/warden.md` (shared), `agent/recover.md`, `agent/coordinate.md` — the agents' guides the workflows name.
+- `agent/incidents.md` — what has been seen per incident cause and what resolved it; the recovery agent reads the section for its incident's cause first.
 
 ## Conditions and limits
 
+- Treat warden as required on a site that runs agents around the clock: recovery and coordination run many times a day on the installation they were developed on. Without the roles wired, no agent looks at an interrupted run and no agent decides which queued work starts where; what happens then is the core's default, which this repository does not describe.
+- Runs of other workflows added to this project commit their run documents only (`record.repository: documents` in `project.yaml`); `recover` and `coordinate` commit nothing.
 - `coordinate` is not pinned to a node: it runs on your installation's default worker. It uses `lane: coordination`,
   so your installation must admit that lane. Both workflows use agent profile `sonnet`; change `execution.profile` if
   your hosts offer other profiles.
@@ -41,8 +44,11 @@ project from `project.yaml` (`id: warden`), obtains a workspace and wires the tw
   `wfe exec …`, `wfe observe`). Read agdev's `workflow_editor/docs/coordination.md` and the Observer workflow
   documentation of your installation for the contracts.
 - These workflows were developed and run on one installation. Nobody has run them on another; treat them as a
-  starting point, not a verified product.
+  starting point, not a verified product. The counts in `agent/incidents.md` are that installation's, over 244 recoveries (2026-10 to 12), not rates for yours.
+- The agents were written for the agdev core at revision `f46fcf7` or later (`copy: none`, `record.repository`, `wfe run handoff`); with an older core the workflow definitions will not validate.
 - Not covered: the Observer itself, WFE, executors, or the cluster/host knowledge of any installation; the
-  workflows' history of runs (none included); a publication workflow for warden itself.
+  workflows' history of runs (none included); workflows the source installation takes from its owner's catalog (a free-form
+  workflow, a publication-edit workflow, a discussion about moving a judgment to a rule) and its agreement records; a
+  publication workflow for warden itself.
 
 See [PROVENANCE.md](PROVENANCE.md) for how this repository was made. Licence: CC0 1.0 ([LICENSE](LICENSE)).

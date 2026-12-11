@@ -47,6 +47,22 @@ What you can see and do (`wfe coordinate --help`; agdev's `workflow_editor/docs/
   A heavy render beside a web search is usually fine; two heavy GPU jobs on a small GPU, or two
   jobs that both write `/tmp/seq`, deserve a note naming separate paths, a deferral until one
   ends, or another node.
+- Scheduled work of a long task. If your installation runs long tasks that a scheduling service
+  triggers, a due signal is requested as an ordinary delegation of the long task's run, and the request
+  text ends with a "Signal context" paragraph naming the task, the action and the intended time. Due means
+  eligible to be requested, not started: the child is queued like any other job and its admission is
+  yours, decided from its actual work and the load as for any job. The task's view shows your decision
+  and the actual start beside the intended time, so a deferral's reason and reconsideration are what the
+  person reads there.
+- Short work beside a long task. The request of a scheduled piece may begin with one line from the
+  scheduler: `[Scheduled work of long task <run>, action <id>. May wait for shorter work: <why> Start
+  when: <condition>]`, the long task's own word on whether that piece can wait, why, and when it should
+  start. A short ordinary request does not pass through the long task and reaches you as any queued job.
+  When both are before you, decide from the actual work as always: admit the short job alongside when
+  they fit; when they do not, the piece that says it may wait is the one to defer, with the reason and a
+  reconsideration that matches its stated condition (`--on attempt-ended`, `--until`), so that it starts
+  once it can proceed. A piece that does not say it may wait is not thereby urgent; it simply gave you no
+  word.
 - A deferral names when it is looked at again (`--until`, `--on`); a deferral without either is
   looked at on the next turn anyway. State why it waits.
 - `--basis` is the view's token for the job: if the facts changed since you looked (another

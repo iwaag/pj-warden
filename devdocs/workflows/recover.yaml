@@ -9,16 +9,23 @@ intent: |
   continue: continue it (wfe run recover), repair what stops it, or leave
   it held with what a person should know. The request names the incident,
   the run and the evidence. A hold the person asked for stays theirs.
+serves:
+  when: "One incident Observer found in another run (an interrupted attempt, stalled work, a failed publication): decide from its records whether and how it continues."
+  not: "A change to agdev that would prevent such incidents: the core's own work, not this run."
+  needs: "The incident, the run and the evidence."
 documentation:
   policy: manual
 execution:
+  copy: none
   agent: recovery-agent
   profile: sonnet
-  guides: [agent/warden.md, agent/recover.md]
+  guides: [agent/warden.md, agent/recover.md, agent/incidents.md]
+record:
+  repository: none
 intake:
   zulip: requests
 repositories:
-  root: {path: ., access: editable}
+  root: {path: ., access: readonly}
 nodes:
   investigate:
     type: do
@@ -27,6 +34,7 @@ nodes:
       Read the incident and the target run's evidence, look at its record,
       attempts, log, working copy and anything outside Git the interrupted
       attempt may have touched; then continue the run, repair the obstacle,
-      or leave it held. Write report.md in this run's folder: what was
-      checked, what was found, what was done and why.
+      or leave it held. A routine recovery completes this node with a
+      one-line outcome; any other writes report.md in this run's folder and
+      adds its analysis to the failure record (agent/recover.md).
 edges: []
