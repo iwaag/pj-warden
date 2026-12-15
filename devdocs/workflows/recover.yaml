@@ -6,7 +6,7 @@ intent: |
   Investigate one incident Observer found in another workflow run (an
   interrupted attempt, work nothing continues, a failed publication) and
   decide, from that run's records, copy and evidence, whether its work can
-  continue: continue it (wfe run recover), repair what stops it, or leave
+  continue: continue it (agdev core run recover), repair what stops it, or leave
   it held with what a person should know. The request names the incident,
   the run and the evidence. A hold the person asked for stays theirs.
 serves:

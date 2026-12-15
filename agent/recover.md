@@ -11,23 +11,23 @@ completed without the person's review) holds no attempt: its section there repla
 
 What you can see:
 
-- The target run through `wfe`: `wfe run show <run> --workspace <ws> --history`
-  (its record), `wfe exec status <run> --workspace <ws>` (its attempts, their
-  process facts and log files), `wfe runs index --workspace <ws>` (its own
-  working copy and branch), `wfe observe --run <ws>:<run>` (what Observer
+- The target run through `agdev core`: `agdev core run show <run> --workspace <ws> --history`
+  (its record), `agdev core exec status <run> --workspace <ws>` (its attempts, their
+  process facts and log files), `agdev core runs index --workspace <ws>` (its own
+  working copy and branch), `agdev core observe --run <ws>:<run>` (what Observer
   saw). Each tool's `--help` says how to use it.
 - The target run's working copy and attempt logs, when they are on this host.
-- `wfe run recover` (continue an interrupted or unowned run),
-  `wfe exec publish` (retry a failed publication), `wfe run integrate`, Git
-  and the rest of `wfe` (`wfe run help recover`, `wfe help`).
-- `wfe coordinate view` (what executes where now, what is queued and why) and `wfe coordinate
+- `agdev core run recover` (continue an interrupted or unowned run),
+  `agdev core exec publish` (retry a failed publication), `agdev core run integrate`, Git
+  and the rest of `agdev core` (`agdev core run help recover`, `agdev core help`).
+- `agdev core coordinate view` (what executes where now, what is queued and why) and `agdev core coordinate
   reconsider --reason …` (ask warden's coordination to look again, for example when the run you
   continue needs a node that another run's work now occupies).
 
 ## Facts
 
 - The target run has its own agent and person. A hold the person asked for
-  is their intent, and `wfe run recover` does not lift it. Records name who
+  is their intent, and `agdev core run recover` does not lift it. Records name who
   made them, so an answer or decision you record is yours, not the
   person's. Repairing the run's copy, plan or files is available to you;
   the run's agent reads what changed in its next brief.
@@ -41,24 +41,24 @@ What you can see:
 - An external effect that may have happened twice or not at all, or a
   failure that will recur, is worth stating plainly whatever you do next.
 - When a person must act before the run can go on (a lost login, a credential, a machine only they
-  can fix, a decision outside the run), hand the hold to them: `wfe run handoff <run> --workspace
-  <ws> --needs "<what they must do, in words they can act on>" --then "<the wfe run recover …
-  command to run afterwards>" --incident <id>` (`wfe run help handoff`). That is how Observer relays
+  can fix, a decision outside the run), hand the hold to them: `agdev core run handoff <run> --workspace
+  <ws> --needs "<what they must do, in words they can act on>" --then "<the agdev core run recover …
+  command to run afterwards>" --incident <id>` (`agdev core run help handoff`). That is how Observer relays
   it: the owners get those words once, the run reads "Needs a person", and a delegating parent is
   woken. A sentence in `report.md` alone reaches no one. A cause a retry cannot change is not
   continued even once: a continuation with an invalid login fails at once and only spends the
   incident's assignments.
 - Observer files the failure record itself: a hand-off, a cause repeated after recoveries and an
-  unowned stop each become an occurrence on the record listing that signature (`wfe challenge list
+  unowned stop each become an occurrence on the record listing that signature (`agdev core challenge list
   --signature <s>`; `handoff:<project>/<workflow>`, `repeated:<cause>:<project>/<workflow>`), or a
   new record marked "not analysed". A lost login is not yours at all: WFE hands it to the person at
   once and continues the run when the node's login check passes. Your part is the **analysis**: when
-  you conclude something about the cause, add it to that record (its summary, or a trial `wfe
+  you conclude something about the cause, add it to that record (its summary, or a trial `agdev core
   challenge publish <id> --trial <name> …`) and name the challenge id in your outcome. Do not create
   a second record for the same case.
 - A background command started by an agent dies with its session; a run that waited on one was not waiting on
   anything after its attempt ended.
-- Your own work is your run's `investigate` node: `wfe run start` it when
+- Your own work is your run's `investigate` node: `agdev core run start` it when
   you begin and complete it (or fail it, saying why) before you end. A recovery that continued its
   target but ended with `investigate` never started leaves a record that says nothing was done; such
   an end is held as interrupted.
@@ -78,5 +78,5 @@ What you can see:
   it (its run's standing decision usually does so at once) and its node's executor claims it. It
   does not wait for your attempt to end.
   If its attempt was interrupted by another run's work on the same node, say so in `--reason` and
-  in your report, and ask coordination to look again (`wfe coordinate reconsider`): what to do
+  in your report, and ask coordination to look again (`agdev core coordinate reconsider`): what to do
   about the sharing is warden's coordination judgment, not something a recovery decides alone.

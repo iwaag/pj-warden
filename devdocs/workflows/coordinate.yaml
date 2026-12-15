@@ -6,7 +6,7 @@ intent: |
   One look at the queue and the execution nodes: decide
   which queued work starts where, what waits and until when, what moves to
   another node, and what the working agents should know; apply it with
-  wfe coordinate, and end. WFE opens a run of this workflow whenever a job
+  agdev core coordinate, and end. WFE opens a run of this workflow whenever a job
   awaits a decision, a deferral's time came or someone asked for another
   look; its request says which. Nothing starts by itself.
 documentation:
@@ -28,9 +28,9 @@ nodes:
     type: do
     name: Look and decide
     description: |
-      Take the pending events (wfe coordinate events --take), read the view
-      (wfe coordinate view), look deeper where the view is not enough, then
-      record what starts, waits, moves or is noted (wfe coordinate
+      Take the pending events (agdev core coordinate events --take), read the view
+      (agdev core coordinate view), look deeper where the view is not enough, then
+      record what starts, waits, moves or is noted (agdev core coordinate
       start|defer|assign|note). Complete this node with a short outcome: each
       decision and its reason in a line, what waits and until when, what
       could not be told.
