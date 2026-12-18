@@ -26,6 +26,7 @@ What you can see and do (`agdev core coordinate --help`; agdev's `core/docs/coor
   say what should prompt another look.
 - `agdev core coordinate assign <run> --worker <id> --reason …`: move it between attempts (a `start
   --worker` does both).
+- `agdev core coordinate refuse <run> --reason …`: refuse a published transfer (below); nothing moves.
 - `agdev core coordinate note <run> --text …`: tell the run's agent something it should know — why
   another run shares its node, a path or port to use, what to avoid.
 - `agdev core run stop <run> --by coordination-agent --reason …`, `agdev core run instruct`, `agdev core run ask`:
@@ -73,6 +74,22 @@ What you can see and do (`agdev core coordinate --help`; agdev's `core/docs/coor
   change. A move takes effect at the next attempt; a retained session is replaced on the new node;
   a dependency the other node lacks (a profile it does not offer, a tool in its host facts) is a
   fact in the view, not something the move checks.
+- Transfers. A run's agent that found its node needs another worker asks for a
+  transfer and ends its attempt normally; the view lists it under *Transfers*, with or without a job,
+  once its copy is verified (`PUBLISHED`, *awaiting a decision*). Approve it with `assign <run>
+  --worker <its target>` (its continuation is queued and awaits your admission as usual) or `start <run>
+  --worker <its target>` (approved and admitted); wait with `defer --until … --on worker-available`
+  when the target is busy or away; or `refuse` with the reason when the move cannot be served — the
+  node stays parked and the owner or the delegating parent is told. Another worker than the target is
+  refused (only the owner retargets), and an idle worker is never a reason to send the work elsewhere.
+  Before publication (`YIELDING`, `YIELDED`) or while it is `UNCERTAIN` or `REFUSED` there is nothing
+  for you to decide: the view names who holds it. Do not stop, resume or assign a run with an open
+  transfer to get it going; that is the transfer's own path, and a standing start for the old worker
+  no longer applies after the move. Only a disposition of the transfer answers it: an
+  assign/start naming its target, a refusal, or a deferral; a standing start for the worker it is on, an
+  assignment to where the run already is, or a note leaves it awaiting you. A deferral `--on <event>` is due
+  once that event happened, even after a turn took the event without deciding: decide then. A `reconsider`
+  event about a transfer (Observer's repair of a lost need) asks for the same look.
 - A job its worker cannot serve now (a profile no host offers) stays unservable whatever you
   decide; defer it with the reason rather than admitting it in vain.
 - Coordination runs (yours) are admitted by their own lane; recovery runs are ordinary work and

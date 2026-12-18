@@ -205,6 +205,191 @@ seen:
 - The cause is the worker's setup (for example a missing git identity, which affects every run placed there; it is
   a person's to fix, so hand it off).
 
+## Delivery incidents (family `delivery`)
+
+A parent run recorded an answer, instruction or correction for its delegated child, and WFE's delivery of that one
+item stopped somewhere. Observer keys the incident to the transfer (`<delegation uid>|<child uid>|<receipt>`), not
+to the run. The parent may look healthy because another delegation is progressing. These incidents hold no attempt:
+never `agdev core run recover` or `agdev core run handoff` for them.
+
+**Check.** The request names both runs, the item, its receipt and the blocking cause, and gives the inspection
+command. Run it first and read only what it says:
+`agdev core delegate inspect <parent run> <d> --item <item> --workspace <ws>`. It prints both sequence numbers, the
+bound child, the item's journal facts, whether the child holds the receipt, what the parent was told, the child's
+take-up, any independent settlement, and **the one repair the evidence allows**.
+
+**Resolved by** `agdev core delegate repair <parent run> <d> --workspace <ws> --item <item> --incident <id> --reason
+"<what you checked>" --child <child uid> --receipt <receipt> --parent-seq <n> --child-seq <n>`, with the numbers
+exactly as `inspect` printed them. It runs as your own attempt (`WFE_ATTEMPT`); WFE checks that this run was assigned
+this incident.
+
+| `inspect` says | The repair does |
+| --- | --- |
+| the child holds the receipt, the journal does not (`journal absent`/`failed`, child `applied`) | `journal-from-child`: rebuilds the journal row, then tells the parent if it was not told |
+| settled (`applied`/`refused`) and the parent not told (`relay pending`, or parent told: nothing) | `relay`: tells the parent under the existing receipt |
+| the head of the queue, never applied, its cause gone (the child is readable again) | `retry`: the same payload under the same receipt; the child validates it again |
+| applied, the child has not taken it up, and nothing is queued, running or holding the child | `continue-child`: asks the scheduler to continue the child |
+| refused with a correction owed, the parent has not read it and nothing wakes it | `continue-parent`: asks the scheduler to continue the parent |
+| anything else: settled elsewhere, waiting behind another item, a hold, the child unreadable or another run, a changed binding | nothing is written; the output says what remains |
+
+- **After one repair, stop.** Complete `investigate` with the repair receipt and its outcome. Observer verifies from
+  a later observation whether the child took the item up. Do not repeat the repair to make sure. A repeat with the
+  same incident returns the recorded outcome.
+- **`stale` or `binding-changed`**: the records moved while you looked. Inspect once more. If the item is now
+  resolved or settled, do nothing and say so.
+- **Never**: answer for the parent or the person, write a corrected answer yourself, run `agdev core delegate sync
+  --retry` (it retries every delegation), edit a database, resume or lift a hold, publish, or start another child.
+  A competing decision stays as it is. An effect you cannot tell happened or not goes in your outcome as a question
+  for a person.
+
+**Worked example: a malformed answer.** A parent run's first answer to a delegated child's scope question was
+malformed, and a corrected second answer followed. WFE settles the first as `refused` (`scope-answer-invalid`,
+correction owed), tells the parent and delivers the second. These are the variants that can still reach you:
+
+- **The Catalog answer arrived first.** The person chose on the Catalog page before WFE delivered the second answer.
+  `inspect` shows `settlement answered-elsewhere` and allows no repair. Do nothing to the child. Say "settled on the
+  Catalog page; the second answer not delivered and not needed". Observer records the independent settlement and credits
+  no repair.
+- **A refusal awaiting correction.** `inspect` shows the first answer `refused (scope-answer-invalid, correction owed)`,
+  parent told. The correction is the parent's agent's job. If the parent has read the refusal, nothing is repaired:
+  say that the parent owes the corrected answer. If it has not read it and nothing wakes it, the allowed repair is
+  `continue-parent`. When the same refusal comes back for the same question, Observer tells the owners instead.
+- **An applied answer whose wake is missing.** `inspect` shows the second answer `applied`, take-up `pending`, and no job
+  or attempt for the child. The repair is `continue-child`. If the child's own run already has an `unowned` incident,
+  Observer links to it and does not assign this one.
+
+### A scope decision refused
+
+A publish run's scope question is bound to one proposal, and only a structured decision settles it. A refused
+decision is never a transport problem: no repair resends the same choice. Observer's finding names `next` (its actor
+and action); `inspect` names the code. What the evidence means and who acts:
+
+| Evidence | Responsible action |
+| --- | --- |
+| `scope-answer-required` or `scope-answer-invalid` on an open question | A permanent refusal with a correction owed: the parent's agent submits a structured choice (relaying the person's with `--scope-from`). Observer follows the corrected item and marks the earlier one `superseded`. The same refusal twice goes to the owners once (`repeated-refusal`). Repair only a missing wake (`continue-parent`). |
+| `stale-proposal`, `scope-question-retired` (the publisher asked again), `scope-authority-insufficient` | The parent refreshes the binding (`delegate show`), the publisher reassesses, or the person is linked (`run ask --relays`), as `next` says. An open person wait is respected. Never retry the same choice as a repair. |
+| `scope-evidence-unavailable`, `scope-binding-legacy`, `scope-proposal-invalid` | A temporary lookup failure retries on the bounded path by itself. A missing or unprovable source artifact is the publisher's (it asks again bound). Nothing is repaired or staged while it cannot be verified. |
+| `scope-answered`, or settlement `answered-elsewhere` | Another decision won (the Catalog page, the person). Observer verifies `settled-independently`; no repair credit. Do nothing to the child. |
+| A valid decision whose journal row, relay or wake is missing | Inspect the item and make only the guarded repair `inspect` allows (`journal-from-child`, `relay`, `continue-child`, `continue-parent`). |
+
+You never choose, widen an authority, rewrite a decision or publish. The decision's record is readable with
+`agdev core catalog publication decision <publisher run>#<q>` (who decided, on what authority, what was approved).
+
+## Cleanup incidents (family `cleanup`)
+
+A managed process (`agdev core process`, a handle `mp-…` on one worker) needed stopping or cleaning up and its worker
+did not finish it: a stop that is due (the attempt ended, its deadline passed, a stop was asked) and still not done
+after the worker's own window, or an instance that ended with cleanup `failed` or `uncertain`. The worker owns normal
+cleanup; you retry it once, through the worker. Observer keys the incident to the worker, the handle and the
+instance's immutable launch (`ln-…`). These incidents hold no attempt: never `agdev core run recover` or `agdev core
+run handoff` for them, and never touch the owner run.
+
+**Check.** Run the inspection the request gives, first: `agdev core process inspect <worker> <mp-id>`. It prints the
+launch and the revision, the owner run, the lifetime, the stop that is due, the ownership the last scan found
+(supervisor, workload, survivors), the work outcome and both cleanups (as recorded and now), any repair receipt, the
+evidence of the worker's last inspection, and **the one repair allowed now, or what blocks it**.
+
+**Resolved by** `agdev core process repair <worker> <mp-id> --launch <ln-…> --expect-revision <n> --incident <id>
+--reason "<what you checked>"`, with the launch and revision exactly as `inspect` printed them. It runs as your own
+attempt (`WFE_ATTEMPT`); WFE checks that this run was assigned this incident on that owner run. It waits up to a
+minute for the worker and prints the receipt (`cleanup:<incident>:<worker>/<mp-id>#<launch>`) and what the worker
+reported.
+
+| `inspect` says | The repair does (on the owning worker) |
+| --- | --- |
+| `stop-due`: still running although a stop is due, past the worker's window | the ordinary stop of that instance (SIGTERM, grace, SIGKILL, verified) |
+| `clean-survivors`: ended, cleanup failed, N owned processes remain | ends exactly those, each revalidated by identity; verifies none remains |
+| `record-disappearance`: ended, cleanup failed, no owned process remains | records that, without a signal |
+| `none`, or any blocker | nothing; the output says why |
+
+Blockers you respect, without a request: a live attempt process or a durable job with no stop due (its lifetime: a
+render between attempts, a job of a held run), a reservation, evidence that is not `ok` (a stale or unavailable host,
+a failed or old scan, a worker that cannot report), survivors that could not be listed (ownership unproven), an
+unreadable record, a repair already claimed or requested.
+
+- **Request once, then stop.** Complete `investigate` with the receipt and what the worker reported (or why nothing
+  fits). Observer credits the repair only from a later inspection of the same launch. Do not request again to make
+  sure: the same request returns the same receipt.
+- **`revision`, `launch` or `expired`**: the instance moved, the handle names another instance, or the request was not
+  carried out in time. Inspect once more. If the instance is now settled, do nothing and say so. A new launch is not
+  yours.
+- **A repair that ran but did not verify** (`signalled → failed`, `uncertain`): say so. Observer tells the owners once;
+  no automatic retry.
+- **A competing ordinary stop** (the owner's agent stopped it meanwhile): the revision moved or the instance ended;
+  inspect again. Its own stop settles it, and Observer credits nothing.
+- **Never**: a PID, `kill`, a signal, a shell on the worker, `process stop` of an instance you were not assigned, a
+  hold lifted, a job restarted, a result changed, or the work started again. A protected durable job and a service
+  stay as they are.
+
+Examples:
+
+- **Ended, failed cleanup, one survivor** (an engine a launcher registered survived SIGKILL): `inspect` says
+  `clean-survivors (1)`. Request it once; the worker reports `signalled → verified`. Report the receipt.
+- **A protected durable job**: a render of a held run between attempts. `inspect` says `none: running (durable) with
+  no stop due`. Do nothing; say its lifetime is respected.
+- **Unproven ownership**: `survivors unknown` (the worker could not list its processes) or evidence `stale`. Do
+  nothing; say what blocks it. Observer keeps the incident open and tells the owners if it persists.
+
+### Native review windows (scope `presentation`)
+
+A desktop app a person reviews runs as a managed process of scope `presentation` on the display PC (`inspect` shows
+`[presentation <run> <p>]`, the owner run and its creation identity). WFE owns its lifetime: the person's Start review
+opened it, the person may close it, and WFE's stop (the review's cleanup, `present stop`, expiry, cancellation) is the
+only stop obligation.
+
+- **An open review window with no stop due is protected**: `inspect` says `none — … an open review window with no stop
+  due; its lifetime is respected (protected)`, and a repair is refused `protected`. Do nothing; say so.
+- **A missed close**: once WFE's stop is due, a window still running past the worker's window is `stop-due`, and an
+  ended one whose cleanup failed (an engine child survived) is `clean-survivors`. The one repair applies as for any
+  instance; its owner run is the presentation's run, even when the review was on a parent run.
+- **A window the person launched by hand** (`agdev core present manual`) is not a managed process: it has no handle and
+  is never yours.
+- **Never** open or reopen a window, stop another instance or another launch, or approve, request changes on or close a
+  review. Review completion resumes by itself once the cleanup is verified.
+
+## Worker-transfer incidents (family `transfer`)
+
+A run's agent asked to move its node's work to another worker and ended normally. Somewhere between its end and the
+destination's start one effect is missing: the source checkpoint, its recorded publication, the index row coordination
+reads, WFE's automatic assignment (no coordination here), or the continuation on the destination. Observer keys the
+incident to the transfer and the missing effect (`<transfer uid>|<effect>|g<generation>`). These incidents hold no
+attempt: never `agdev core run recover`, `run resume`, `run start` or `run handoff` for them.
+
+**Check.** The request names the run, the transfer, its phase and the entry that began it, the missing effect and the
+clock. Run the inspection first and read only what it says:
+`agdev core run transfer-inspect <run> --workspace <ws>`. It prints the transfer's phase and entry, the source
+checkpoint, the index row, the last decision, the jobs, the destination attempt, both workers, what is absent or
+contradictory, and **the one repair the evidence allows** with its basis.
+
+**Resolved by** `agdev core run transfer-repair <run> --workspace <ws> --incident <id> --effect <effect> --transfer
+<uid> --phase-seq <n> --generation <n> --revision <rev> --reason "<what you checked>"`, with the values exactly as
+`transfer-inspect` printed them. It runs as your own attempt (`WFE_ATTEMPT`); WFE checks that this run was assigned this
+incident on this run.
+
+| `transfer-inspect` says | The repair does |
+| --- | --- |
+| `YIELDED`, no checkpoint of the source attempt (it ended) | `resubmit-checkpoint`: WFE makes and publishes it (a local source), or owes it to the source worker again (a remote source publishes from its own copy) |
+| `YIELDED`, WFE's checkpoint pending or failed | `resubmit-checkpoint`: WFE publishes it again |
+| `YIELDED`, the checkpoint is published (or verified unchanged) | `record-publication`: WFE records the verified publication |
+| `PUBLISHED`, coordination here, the index cannot show it | `restore-need`: the index row is rewritten from the record and coordination is asked to look |
+| `PUBLISHED`, no coordination here | `derive-assignment`: WFE's own automatic assignment to the target |
+| `ASSIGNED`, no open job and no attempt | `derive-continuation`: the scheduler queues the owed continuation |
+| anything else: a hold, a stop, an open attempt, a cancellation, the worker's own pending checkpoint, a missing copy, a visible need, an open job | nothing is written; the output says who holds it |
+
+- **After one repair, stop.** Complete `investigate` with the repair receipt and its outcome. Observer verifies the
+  effect from a later observation (a recorded publication, a visible need or a decision, an eligible job or a
+  destination attempt) and follows the destination's take-up apart. A repeat with the same incident returns the
+  recorded outcome.
+- **`stale`, `other-effect` or `transfer-changed`**: the transfer moved while you looked. Inspect once more. If the
+  effect is no longer missing, do nothing and say so.
+- **Not this repair**: a destination attempt that ended before starting the node holds the run (`transfer-untaken`):
+  that is an ordinary interruption incident (`agdev core run recover`, once, on the target). An `UNCERTAIN` source
+  end is resolved with `agdev core run transfer-resolve --proceed` or `--withdraw` (recover.md).
+- **Never**: start the node yourself, assign or start the run by hand, approve, defer or refuse for coordination,
+  accept a missing copy (`--proceed` on `YIELDED`) or retarget (both the owner's), lift a person's hold, write an
+  instruction to the run or create a new run. A decision overdue, an unresolved refusal, a worker's own publication,
+  an unclaimed job and a copy that could not be verified are told to the owners by Observer, not assigned to you.
+
 ## Review policy findings (family `policy`)
 
 Observer compares what the person agreed to review with what actually waits or finished (agdev's Observer

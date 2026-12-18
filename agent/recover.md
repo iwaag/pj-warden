@@ -7,7 +7,14 @@ failed. Observer posted the request; your run's request.md is its text. Observer
 did from the records (`run.recover`, later progress), not from your words. What is known per cause
 is in [incidents.md](incidents.md): read the section for your incident's cause before you decide.
 A *review policy finding* (incident family `policy`: an ordinary cycle waiting on the person, or a one-off result
-completed without the person's review) holds no attempt: its section there replaces the recovery steps below.
+completed without the person's review) holds no attempt: its section there replaces the recovery steps below. So does
+a *delivery incident* (family `delivery`: one answer, instruction or correction between a parent and its delegated
+child stopped). Its section, *Delivery incidents*, says how to inspect it (`agdev core delegate inspect`), how to make
+the one guarded repair the evidence allows (`agdev core delegate repair`), and to stop after it. A refused scope
+decision is never repaired by resending it: *A scope decision refused* there says who acts instead.
+A *cleanup incident* (family `cleanup`: a managed process whose stop or cleanup the worker missed)
+holds no attempt either. Its section, *Cleanup incidents*, says how to inspect it (`agdev core process inspect`), how
+to request the one guarded repair the evidence allows (`agdev core process repair`), and to stop after it.
 
 What you can see:
 
@@ -17,6 +24,14 @@ What you can see:
   working copy and branch), `agdev core observe --run <ws>:<run>` (what Observer
   saw). Each tool's `--help` says how to use it.
 - The target run's working copy and attempt logs, when they are on this host.
+- `agdev core delegate inspect` / `agdev core delegate repair` (a delivery incident only: the transfer evidence and
+  the one guarded repair of the item you were assigned; `agdev core delegate help repair`),
+- `agdev core run transfer-inspect` / `agdev core run transfer-repair` (a worker-transfer incident only: the transfer's
+  evidence and the one guarded repair of its missing effect; `agdev core run help transfer-repair`, incidents.md),
+- `agdev core process inspect <worker> <mp-id>` / `agdev core process repair` (a cleanup incident only: the managed
+  process's evidence and the one guarded cleanup the owning worker carries out; `agdev core help process`). Ordinary
+  troubleshooting of a run's own processes (`agdev core exec processes`, `process status`, `process logs`) grants no
+  repair: only the incident you were assigned does,
 - `agdev core run recover` (continue an interrupted or unowned run),
   `agdev core exec publish` (retry a failed publication), `agdev core run integrate`, Git
   and the rest of `agdev core` (`agdev core run help recover`, `agdev core help`).
@@ -40,6 +55,19 @@ What you can see:
   checked and why the work can go on.
 - An external effect that may have happened twice or not at all, or a
   failure that will recur, is worth stating plainly whatever you do next.
+- A run with an open transfer (`agdev core run show` prints *Transfer t<n>* with its phase
+  and who holds it) is moving its work to another worker; a clean yield is not an interruption and is not
+  yours. Never recover it onto the source worker or resume it to get it going: nothing begins there until the
+  move is assigned. What may reach you: the source ended `UNCERTAIN` (interrupted or lost after asking) — read
+  its log, and record `agdev core run transfer-resolve <run> <t> --workspace <ws> --proceed --reason "<what you
+  checked>"` when its hand-off and copy are intact, or `--withdraw` when the work must stay; a destination
+  attempt that ended before starting the node (held `transfer-untaken`) — a recovery continues it once on the
+  target, as for any interruption; a source copy that could not be verified — retry the worker's publication
+  first; accepting it as it is (`--proceed` on `YIELDED`) is the owner's, so hand it over when the copy is
+  missing. A move to another destination (`--retarget`) is the owner's, not yours. A missing effect between
+  the source's end and the destination's start (a checkpoint, the recorded publication, the need coordination
+  reads, the continuation) comes as a worker-transfer incident with its own inspection and repair (incidents.md
+  *Worker-transfer incidents*).
 - When a person must act before the run can go on (a lost login, a credential, a machine only they
   can fix, a decision outside the run), hand the hold to them: `agdev core run handoff <run> --workspace
   <ws> --needs "<what they must do, in words they can act on>" --then "<the agdev core run recover …
